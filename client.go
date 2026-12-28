@@ -40,15 +40,6 @@ func newService(baseURL, model string, httpClient *http.Client) *Service {
 	return &Service{baseURL: strings.TrimRight(baseURL, "/"), model: model, http: httpClient}
 }
 
-// GenerateRequest 是非流式生成的输入。Model 为空时使用服务的默认模型。
-type GenerateRequest struct {
-	Model   string         `json:"model"`
-	System  string         `json:"system,omitempty"`
-	Prompt  string         `json:"prompt"`
-	Think   bool           `json:"think"`
-	Options map[string]any `json:"options,omitempty"`
-}
-
 var defaultService = sync.OnceValue(New)
 
 // Generate 使用首次调用时初始化的默认服务生成文本。
@@ -66,10 +57,7 @@ func (c *Service) generate(ctx context.Context, req GenerateRequest) (string, er
 	if req.Model = strings.TrimSpace(req.Model); req.Model == "" {
 		req.Model = c.model
 	}
-	payload, err := json.Marshal(struct {
-		GenerateRequest
-		Stream bool `json:"stream"`
-	}{GenerateRequest: req, Stream: false})
+	payload, err := json.Marshal(generateHTTPRequest{GenerateRequest: req, Stream: false})
 	if err != nil {
 		return "", err
 	}
@@ -103,9 +91,7 @@ func (c *Service) generate(ctx context.Context, req GenerateRequest) (string, er
 		return "", fmt.Errorf("读取 Ollama 回复失败：%w", readErr)
 	}
 
-	var result struct {
-		Response string `json:"response"`
-	}
+	var result GenerateResponse
 	if err := json.Unmarshal(body, &result); err != nil {
 		return "", fmt.Errorf("解析 Ollama 回复失败：%w", err)
 	}
