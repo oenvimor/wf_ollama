@@ -1,5 +1,7 @@
 # wf_ollama
 
+与 [wf_common](../wf_common/README.md) 同级放置，使用 `wf_common/trace` 传递调用链 ID。
+
 独立 Go 模块，封装 Ollama 模型调用。可直接调用通用文本生成接口，也可使用本模块内置提示词和校验规则的专用方法。
 
 ```go

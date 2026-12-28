@@ -14,7 +14,7 @@ import (
 	"sync"
 	"time"
 
-	"wf_ollama/trace"
+	"wf_common/trace"
 )
 
 type Service struct {

@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"wf_ollama/trace"
+	"wf_common/trace"
 )
 
 func TestGenerateTaskTitle(t *testing.T) {
