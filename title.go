@@ -16,7 +16,7 @@ var taskTitlePrompt string
 func (c *Service) GenerateTaskTitle(ctx context.Context, requirement string) (string, error) {
 	title, err := c.Generate(ctx, GenerateRequest{
 		System:  taskTitlePrompt,
-		Prompt:  requirement,
+		Prompt:  titlePromptInput(requirement),
 		Options: map[string]any{"num_predict": 48},
 	})
 	if err != nil {
@@ -33,4 +33,8 @@ func (c *Service) GenerateTaskTitle(ctx context.Context, requirement string) (st
 		return "", errors.New("Ollama 返回的任务标题长度无效")
 	}
 	return title, nil
+}
+
+func titlePromptInput(requirement string) string {
+	return "请概括以下需求正文。\n<需求正文>\n" + requirement + "\n</需求正文>\n只输出标题。"
 }

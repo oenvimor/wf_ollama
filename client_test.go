@@ -29,7 +29,7 @@ func TestGenerateTaskTitle(t *testing.T) {
 			w.WriteHeader(http.StatusBadRequest)
 			return
 		}
-		if req.Model != "test-model" || req.System != taskTitlePrompt || req.Prompt != "需求正文" ||
+		if req.Model != "test-model" || req.System != taskTitlePrompt || req.Prompt != titlePromptInput("需求正文") ||
 			req.Stream == nil || *req.Stream || req.Options["num_predict"] != float64(48) {
 			t.Errorf("请求参数不正确：%+v", req)
 		}
