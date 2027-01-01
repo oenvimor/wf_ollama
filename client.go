@@ -10,6 +10,7 @@ import (
 	"net/http"
 	"os"
 	"runtime"
+	"runtime/debug"
 	"strings"
 	"sync"
 	"time"
@@ -52,8 +53,19 @@ func (c *Service) Generate(ctx context.Context, req GenerateRequest) (string, er
 	return c.generate(ctx, req)
 }
 
-func (c *Service) generate(ctx context.Context, req GenerateRequest) (string, error) {
+func (c *Service) generate(ctx context.Context, req GenerateRequest) (_ string, err error) {
 	ctx, traceID := trace.Ensure(ctx)
+	caller := "unknown"
+	if pc, _, _, ok := runtime.Caller(2); ok {
+		if fn := runtime.FuncForPC(pc); fn != nil {
+			caller = fn.Name()
+		}
+	}
+	defer func() {
+		if err != nil {
+			log.Printf("Ollama generate failed: trace_id=%s caller=%s error=%v\nstack:\n%s", traceID, caller, err, debug.Stack())
+		}
+	}()
 	if req.Model = strings.TrimSpace(req.Model); req.Model == "" {
 		req.Model = c.model
 	}
@@ -68,9 +80,8 @@ func (c *Service) generate(ctx context.Context, req GenerateRequest) (string, er
 	}
 	request.Header.Set("Content-Type", "application/json")
 	request.Header.Set(trace.Header, traceID)
-	caller, stack := generateCallStack()
-	log.Printf("Ollama request: trace_id=%s caller=%s method=%s url=%s body=%s\nstack:\n%s",
-		traceID, caller, request.Method, request.URL, payload, stack)
+	log.Printf("Ollama request: trace_id=%s caller=%s method=%s url=%s body=%s",
+		traceID, caller, request.Method, request.URL, payload)
 
 	startedAt := time.Now()
 	rsp, err := c.http.Do(request)
@@ -96,27 +107,4 @@ func (c *Service) generate(ctx context.Context, req GenerateRequest) (string, er
 		return "", fmt.Errorf("解析 Ollama 回复失败：%w", err)
 	}
 	return result.Response, nil
-}
-
-func generateCallStack() (caller, stack string) {
-	var pcs [32]uintptr
-	// 跳过 runtime.Callers、本函数、generate 和公开的 Generate 入口。
-	n := runtime.Callers(4, pcs[:])
-	if n == 0 {
-		return "unknown", ""
-	}
-
-	frames := runtime.CallersFrames(pcs[:n])
-	var lines strings.Builder
-	for {
-		frame, more := frames.Next()
-		if caller == "" {
-			caller = frame.Function
-		}
-		fmt.Fprintf(&lines, "  %s (%s:%d)\n", frame.Function, frame.File, frame.Line)
-		if !more {
-			break
-		}
-	}
-	return caller, strings.TrimSuffix(lines.String(), "\n")
 }
